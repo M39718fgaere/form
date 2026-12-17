@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registration Form</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f7;color:#1e293b;font-family:system-ui,sans-serif;padding:24px 16px}
+form{max-width:540px;margin:auto;background:#fff;padding:28px;border-radius:16px;box-shadow:0 8px 30px #0f172a14}
+h1{margin:0 0 6px;font-size:24px;text-align:center}
+label{display:block;font-weight:600;font-size:14px;margin:18px 0 6px}
+input,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:16px}
+canvas{display:block;width:100%;height:180px;border:2px dashed #94a3b8;border-radius:10px;touch-action:none;cursor:crosshair}
+button{border:0;border-radius:10px;cursor:pointer;font:inherit}
+#clear{margin-top:8px;background:#f1f5f9;padding:8px 14px}
+#submit{width:100%;margin-top:24px;background:#2563eb;color:#fff;padding:14px;font-weight:600}
+#err{color:#b91c1c;font-size:14px;margin-top:12px}
+</style>
+</head>
+<body>
+<form id="f" action="https://formsubmit.co/aboebeidmohammedhassan@gmail.com" method="POST" enctype="multipart/form-data">
+  <h1>Registration Form</h1>
+  <input type="hidden" name="_subject" value="New form registration">
+  <input type="hidden" name="_template" value="table">
+  <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+
+  <label for="date">Today's Date</label>
+  <input id="date" type="date" name="Date" required>
+  <label for="name">Full Name</label>
+  <input id="name" name="Name" autocomplete="name" required>
+  <label for="phone">US Phone Number</label>
+  <input id="phone" type="tel" name="Phone" placeholder="(555) 123-4567" autocomplete="tel" required>
+  <label for="email">Email</label>
+  <input id="email" type="email" name="email" autocomplete="email" required>
+  <label for="address">Address</label>
+  <textarea id="address" name="Address" rows="3" placeholder="Street, City, State, ZIP" autocomplete="street-address" required></textarea>
+
+  <label>Signature</label>
+  <canvas id="pad"></canvas>
+  <button type="button" id="clear">Clear signature</button>
+  <input id="file" type="file" name="attachment" hidden>
+
+  <div id="err" role="alert"></div>
+  <button id="submit">Submit</button>
+</form>
+<script>
+const $=id=>document.getElementById(id), c=$('pad'), x=c.getContext('2d');
+c.width=1000; c.height=360;
+let drawing=false, signed=false;
+function clearPad(){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);signed=false}
+clearPad();
+x.lineWidth=4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#111';
+const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left-c.clientLeft)*c.width/c.clientWidth,(e.clientY-r.top-c.clientTop)*c.height/c.clientHeight]};
+c.onpointerdown=e=>{drawing=true;c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...pt(e))};
+c.onpointermove=e=>{if(!drawing)return;x.lineTo(...pt(e));x.stroke();signed=true};
+c.onpointerup=c.onpointercancel=()=>drawing=false;
+$('clear').onclick=clearPad;
+const d=new Date();
+$('date').value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+$('phone').oninput=e=>{let v=e.target.value.replace(/\D/g,'');if(v.length==11&&v[0]=='1')v=v.slice(1);v=v.slice(0,10);
+  e.target.value=v.length>6?`(${v.slice(0,3)}) ${v.slice(3,6)}-${v.slice(6)}`:v.length>3?`${v.slice(0,3)} ${v.slice(3)}`:v};
+$('f').onsubmit=e=>{
+  e.preventDefault(); $('err').textContent='';
+  if($('phone').value.replace(/\D/g,'').length!=10){$('err').textContent='Please enter a valid 10-digit US phone number.';return}
+  if(!signed){$('err').textContent='Please sign in the signature box.';return}
+  c.toBlob(b=>{
+    const t=new DataTransfer();
+    t.items.add(new File([b],'signature.png',{type:'image/png'}));
+    $('file').files=t.files;
+    HTMLFormElement.prototype.submit.call($('f'));
+  },'image/png');
+};
+</script>
+</body>
+</html>
